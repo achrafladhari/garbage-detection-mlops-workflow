@@ -75,3 +75,120 @@ src/               # Code source principal
 tools/             # Outils de préparation de données
 ```
 
+# Gestion du code (Git)
+
+Ce projet utilise Git pour la gestion du code source. Voici quelques commandes utiles pour gérer les branches, effectuer des merges et créer des tags :
+
+## Branches principales
+
+- `main` : branche principale (production)
+- `dev` : branche de développement
+
+## Exemples de commandes Git
+
+### Créer et basculer sur la branche de développement
+
+```bash
+git checkout -b dev
+```
+
+### Revenir sur la branche principale
+
+```bash
+git checkout main
+```
+
+### Fusionner la branche dev dans main (merge)
+
+```bash
+git merge --no-ff dev -m "Merge branch 'dev': implémentation du modèle — préparation release v0.1"
+```
+
+### Créer un tag pour une version
+
+```bash
+git tag -a v0.1 -m "v0.1 — modèle implémenté avant pipeline MLOps"
+```
+
+### Pousser les modifications et le tag sur le dépôt distant
+
+```bash
+git push origin main
+git push origin v0.1
+```
+
+### Lister tous les tags
+
+```bash
+git tag -l
+```
+
+## Versioning des données (DVC)
+
+Nous avons versionné le dataset avec DVC afin de stocker et reproduire les données volumineuses hors du dépôt Git.
+
+Génération du dataset :
+
+```bash
+python tools/make_tiny_garbage_dataset.py
+```
+capture :
+
+![capture 1](screenshots/1.png)
+
+Initialisation de DVC et suivi du dataset :
+
+```bash
+dvc init
+git add .dvc .gitignore
+git commit -m "chore: init dvc"
+
+dvc add data/tiny_garbage
+git add data/tiny_garbage.dvc .gitignore data/.gitignore
+git commit -m "dvc: track tiny_garbage dataset"
+```
+
+capture (après tracking) :
+
+![capture 2](screenshots/2.png)
+
+Configuration d’un remote S3 (nous avons créé un bucket S3 `mlops-dvc-abdou`) :
+
+![capture 3](screenshots/3.png)
+
+
+```bash
+# exportez vos identifiants AWS dans l'environnement
+export AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID
+export AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY
+export AWS_SESSION_TOKEN=$AWS_SESSION_TOKEN
+export AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION
+
+dvc remote add -d storage2 s3://mlops-dvc-abdou
+dvc push -r storage2
+```
+Capture (terminal après `dvc push`) :
+
+![capture 4](screenshots/4.png)
+
+
+Nous avons ensuite vérifié dans la console S3 que les fichiers étaient bien présents.
+
+Capture (vérification S3) :
+
+![capture 5](screenshots/5.png)
+
+Test de reproductibilité (suppression locale + récupération depuis le remote) :
+
+```bash
+rm -rf data/tiny_garbage
+dvc pull -r storage2
+```
+
+Capture (après `dvc pull`) :
+
+![capture 6](screenshots/6.png)
+
+
+Ces étapes permettent de garder l’historique des métadonnées (dans Git) tout en stockant les données réelles dans un remote (S3), facilitant le partage et la reproductibilité.
+
