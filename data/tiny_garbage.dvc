@@ -1,0 +1,6 @@
+outs:
+- md5: 8d90943cf7f008d8d71f33b38e7be530.dir
+  size: 2233561
+  nfiles: 240
+  hash: md5
+  path: tiny_garbage

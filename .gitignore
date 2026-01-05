@@ -1,0 +1,33 @@
+.env
+.venv/
+__pycache__/
+.mypy_cache/
+.pytest_cache/
+.vscode/
+.idea/
+.DS_Store
+
+mlruns/
+artifacts/
+zenml/
+.zenml/
+
+data/coco128/
+data/tiny_coco/
+
+.dvc/tmp/
+.dvc/cache/
+
+*.log
+*.pyc
+
+
+# Local ZenML / hidden config
+.zen
+
+# Build and run outputs (do not commit large artifacts)
+build/
+runs/
+
+# YOLO weights (local checkpoints)
+yolo*.pt
