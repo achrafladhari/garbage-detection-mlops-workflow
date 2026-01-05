@@ -1,0 +1,4 @@
+[core]
+    remote = storage2
+['remote "storage2"']
+    url = s3://mlops-dvc-abdou
