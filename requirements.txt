@@ -1,14 +1,27 @@
+# MLOps Tools
 mlflow>=2.12
 dvc[s3]>=3.0
 boto3
-minio
 zenml>=0.66
+optuna>=3.0
+
+# Deep Learning
 ultralytics>=8.0.0
+torch
+torchvision
+
+# Data Processing
 numpy
 pandas
+pillow
+
+# Utilities
 matplotlib
 pyyaml
 rich
+requests
+
+# Database connectors (for ZenML)
 sqlalchemy-utils
 sqlmodel
 passlib
