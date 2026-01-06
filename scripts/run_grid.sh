@@ -1,9 +1,35 @@
 #!/usr/bin/env bash
+# =============================================================================
+# Script de lancement du GRID SEARCH - ZenML + MLflow + Optuna
+# =============================================================================
 set -e
 
-# Grid search (runs courts)
-python src/train_yolo.py --name grid_e5        --epochs 5 --imgsz 320 --batch 16
-python src/train_yolo.py --name grid_img256    --epochs 3 --imgsz 256 --batch 16
-python src/train_yolo.py --name grid_batch8    --epochs 3 --imgsz 320 --batch 8
-python src/train_yolo.py --name grid_batch32   --epochs 3 --imgsz 320 --batch 32
-python src/train_yolo.py --name grid_e5_img256 --epochs 5 --imgsz 256 --batch 16
+export MLFLOW_TRACKING_URI="http://localhost:5000"
+
+echo ""
+echo "======================================================================"
+echo "   GRID SEARCH + OPTUNA - YOLO Garbage Detection"
+echo "======================================================================"
+echo ""
+
+# Étape 1 : Grid Search avec plusieurs configurations
+echo ">>> Étape 1/2 : Grid Search (variations d'hyperparamètres)"
+echo "----------------------------------------------------------------------"
+python -m src.zenml_pipelines.run_yolo_pipeline_grid
+
+echo ""
+echo ">>> Étape 2/2 : Optimisation Optuna (5 trials)"
+echo "----------------------------------------------------------------------"
+python -m src.optuna_yolo --n-trials 5 --exp-prefix optuna_garbage
+
+echo ""
+echo "======================================================================"
+echo "   GRID SEARCH + OPTUNA TERMINÉS !"
+echo "======================================================================"
+echo "   - Résultats MLflow    : http://localhost:5000"
+echo "   - Pipelines ZenML     : http://localhost:8080"
+echo "   - Expériences :"
+echo "       • cv_yolo_garbage (baseline + grid)"
+echo "       • cv_yolo_garbage_optuna (optimisation)"
+echo "======================================================================"
+echo ""
