@@ -1,0 +1,21 @@
+{
+    "success": true,
+    "model_version": "v1",
+    "api_version": "1.0.0",
+    "filename": "cardboard.jpg",
+    "detections": [
+        {
+            "class_id": 0,
+            "class_name": "garbage",
+            "confidence": 0.0768,
+            "bbox": {
+                "x1": 64.05,
+                "y1": 60.32,
+                "x2": 222.08,
+                "y2": 280.03
+            }
+        }
+    ],
+    "count": 1,
+    "inference_time_ms": 78.04
+}

@@ -1,0 +1,21 @@
+{
+    "success": true,
+    "model_version": "v1",
+    "api_version": "1.0.0",
+    "filename": "plastic.jpg",
+    "detections": [
+        {
+            "class_id": 0,
+            "class_name": "garbage",
+            "confidence": 0.0547,
+            "bbox": {
+                "x1": 91.02,
+                "y1": 0.0,
+                "x2": 264.08,
+                "y2": 293.0
+            }
+        }
+    ],
+    "count": 1,
+    "inference_time_ms": 69.77
+}

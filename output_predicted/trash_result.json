@@ -1,0 +1,21 @@
+{
+    "success": true,
+    "model_version": "v1",
+    "api_version": "1.0.0",
+    "filename": "trash.jpg",
+    "detections": [
+        {
+            "class_id": 0,
+            "class_name": "garbage",
+            "confidence": 0.08,
+            "bbox": {
+                "x1": 51.45,
+                "y1": 82.98,
+                "x2": 267.91,
+                "y2": 252.72
+            }
+        }
+    ],
+    "count": 1,
+    "inference_time_ms": 45.41
+}

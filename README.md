@@ -1,6 +1,6 @@
 # 🗑️ Garbage Detection — MLOps Pipeline
 
-[![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org) [![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)](https://pytorch.org) [![YOLOv8](https://img.shields.io/badge/YOLOv8-Ultralytics-00FFFF?style=for-the-badge&logo=yolo&logoColor=black)](https://ultralytics.com) [![MLflow](https://img.shields.io/badge/MLflow-2.12+-0194E2?style=for-the-badge&logo=mlflow&logoColor=white)](https://mlflow.org) [![ZenML](https://img.shields.io/badge/ZenML-0.66+-431D93?style=for-the-badge&logo=zenml&logoColor=white)](https://zenml.io) [![Optuna](https://img.shields.io/badge/Optuna-3.0+-2196F3?style=for-the-badge&logo=optuna&logoColor=white)](https://optuna.org) [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://docker.com) [![AWS S3](https://img.shields.io/badge/AWS-S3-FF9900?style=for-the-badge&logo=amazon-aws&logoColor=white)](https://aws.amazon.com/s3) [![DVC](https://img.shields.io/badge/DVC-3.0+-13ADC7?style=for-the-badge&logo=dvc&logoColor=white)](https://dvc.org)
+[![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org) [![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)](https://pytorch.org) [![YOLOv8](https://img.shields.io/badge/YOLOv8-Ultralytics-00FFFF?style=for-the-badge&logo=yolo&logoColor=black)](https://ultralytics.com) [![MLflow](https://img.shields.io/badge/MLflow-2.12+-0194E2?style=for-the-badge&logo=mlflow&logoColor=white)](https://mlflow.org) [![ZenML](https://img.shields.io/badge/ZenML-0.66+-431D93?style=for-the-badge&logo=zenml&logoColor=white)](https://zenml.io) [![Optuna](https://img.shields.io/badge/Optuna-3.0+-2196F3?style=for-the-badge&logo=optuna&logoColor=white)](https://optuna.org) [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://docker.com) [![AWS S3](https://img.shields.io/badge/AWS-S3-FF9900?style=for-the-badge&logo=amazon-aws&logoColor=white)](https://aws.amazon.com/s3) [![DVC](https://img.shields.io/badge/DVC-3.0+-13ADC7?style=for-the-badge&logo=dvc&logoColor=white)](https://dvc.org) [![TorchServe](https://img.shields.io/badge/TorchServe-Serving-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)](https://pytorch.org/serve) [![FastAPI](https://img.shields.io/badge/FastAPI-API%20Gateway-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 
 ---
 
@@ -18,6 +18,7 @@
 - [Experiment Tracking MLflow](#-experiment-tracking-mlflow)
 - [Optimisation Optuna](#-optimisation-optuna)
 - [Résultats et décision de déploiement](#-résultats-et-décision-de-déploiement)
+- [Déploiement (Serving)](#-déploiement-serving)
 
 ---
 
@@ -72,6 +73,17 @@ flowchart TB
         BEST["best.pt\n(Meilleur modèle)"]
     end
 
+    subgraph Serving["🚀 Serving Layer"]
+        MAR["📦 Model Archive\nyolo.mar"]
+        TS["TorchServe\n:8081/:8082"]
+        API["API Gateway\nFastAPI :8000"]
+        
+        subgraph Versions["Model Versions"]
+            V1["v1 (baseline)"]
+            V2["v2 (upgrade)"]
+        end
+    end
+
     DS --> DVC --> S3_DATA
     DS --> S1
     S1 --> S2 --> S3 --> S4
@@ -86,15 +98,23 @@ flowchart TB
     OPTUNA --> S2
     OPTUNA --> MLFLOW
 
+    BEST --> MAR --> TS
+    TS --> API
+    V1 --> TS
+    V2 --> TS
+
     style ZENML fill:#431D93,color:#fff
     style MLFLOW fill:#0194E2,color:#fff
     style OPTUNA fill:#2196F3,color:#fff
     style S3_DATA fill:#FF9900,color:#000
     style S3_MLFLOW fill:#FF9900,color:#000
     style S3_ZENML fill:#FF9900,color:#000
+    style TS fill:#EE4C2C,color:#fff
+    style API fill:#009688,color:#fff
+    style MAR fill:#795548,color:#fff
 ```
 
-### Flux de données
+### Flux de données complet (Entraînement → Déploiement)
 
 ```mermaid
 sequenceDiagram
@@ -103,15 +123,32 @@ sequenceDiagram
     participant MLflow
     participant YOLO
     participant S3
+    participant TorchServe
+    participant API Gateway
 
-    User->>ZenML: Lance le pipeline
-    ZenML->>ZenML: Prépare les données (DVC)
-    ZenML->>YOLO: Entraîne le modèle
-    YOLO->>MLflow: Log params & metrics
-    YOLO->>MLflow: Log artefacts (weights, figures)
-    MLflow->>S3: Stocke les artefacts
-    ZenML->>S3: Stocke les métadonnées
-    ZenML->>User: Pipeline terminé ✅
+    rect rgb(230, 245, 255)
+        Note over User,S3: 🔄 Phase d'Entraînement
+        User->>ZenML: Lance le pipeline
+        ZenML->>ZenML: Prépare les données (DVC)
+        ZenML->>YOLO: Entraîne le modèle
+        YOLO->>MLflow: Log params & metrics
+        YOLO->>MLflow: Log artefacts (weights, figures)
+        MLflow->>S3: Stocke les artefacts
+        ZenML->>S3: Stocke les métadonnées
+        ZenML->>User: Pipeline terminé ✅
+    end
+
+    rect rgb(255, 243, 224)
+        Note over User,API Gateway: 🚀 Phase de Déploiement
+        User->>User: package_model.sh → yolo.mar
+        User->>TorchServe: Deploy yolo.mar
+        TorchServe->>TorchServe: Charge le modèle
+        API Gateway->>TorchServe: Proxy /predict
+        User->>API Gateway: POST /predict (image)
+        API Gateway->>TorchServe: Forward request
+        TorchServe->>API Gateway: Détections JSON
+        API Gateway->>User: Résultat + image annotée
+    end
 ```
 
 ---
@@ -129,6 +166,8 @@ sequenceDiagram
 | **Cloud Storage** | AWS S3 | Stockage des artefacts |
 | **Conteneurisation** | Docker Compose | Déploiement local |
 | **Base de données** | MySQL | Backend ZenML |
+| **Model Serving** | TorchServe | Serveur d'inférence PyTorch |
+| **API Gateway** | FastAPI | API REST pour l'inférence |
 
 ---
 
@@ -136,7 +175,7 @@ sequenceDiagram
 
 ```
 garbage-detection-mlops-workflow/
-├── 📄 docker-compose.yml      # Stack Docker (MLflow + ZenML + MySQL)
+├── 📄 docker-compose.yml      # Stack Docker (MLflow + ZenML + TorchServe + API Gateway)
 ├── 📄 requirements.txt        # Dépendances Python
 ├── 📄 .env                    # Variables d'environnement AWS
 │
@@ -156,7 +195,33 @@ garbage-detection-mlops-workflow/
 │
 ├── 📁 scripts/
 │   ├── run_baseline.sh        # Pipeline baseline
-│   └── run_grid.sh            # Grid search + Optuna
+│   ├── run_grid.sh            # Grid search + Optuna
+│   ├── package_model.sh       # Packaging MAR pour TorchServe
+│   ├── deploy_version.sh      # Gestion versions (deploy/rollback)
+│   └── test_serving.sh        # Tests de l'API
+│
+├── 📁 serving/
+│   └── 📁 torchserve/
+│       ├── Dockerfile         # Image TorchServe + Ultralytics
+│       ├── config.properties  # Configuration TorchServe
+│       ├── yolo_handler.py    # Handler YOLO pour inférence
+│       └── 📁 model-store/    # Archives MAR des modèles
+│
+├── 📁 api-gateway/
+│   ├── Dockerfile             # Image API Gateway
+│   ├── requirements.txt       # Dépendances FastAPI
+│   └── 📁 app/
+│       └── main.py            # API FastAPI (/predict, /health, etc.)
+│
+├── 📁 models/
+│   └── 📁 weights/            # Poids du modèle (best.pt)
+│
+├── 📁 samples/                # Images de test
+│   ├── cardboard.jpg
+│   ├── plastic.jpg
+│   └── trash.jpg
+│
+├── 📁 output_predicted/       # Images avec prédictions
 │
 └── 📁 screenshots/            # Captures d'écran
 ```
@@ -346,11 +411,14 @@ graph LR
         MLFLOW["MLflow Server\n:5000"]
         ZENML["ZenML Server\n:8080"]
         MYSQL["MySQL 8.0\n:3306"]
+        TS["TorchServe\n:8081/:8082"]
+        API["API Gateway\n:8000"]
     end
     
     subgraph Storage["Volumes"]
         V1[("mlflowdata")]
         V2[("zenmlmysqldata")]
+        V3[("model-store")]
     end
     
     subgraph Cloud["AWS S3"]
@@ -362,11 +430,15 @@ graph LR
     ZENML --> S3
     MLFLOW --> V1
     MYSQL --> V2
+    TS --> V3
+    API --> TS
 
     style MLFLOW fill:#0194E2,color:#fff
     style ZENML fill:#431D93,color:#fff
     style MYSQL fill:#4479A1,color:#fff
     style S3 fill:#FF9900,color:#000
+    style TS fill:#EE4C2C,color:#fff
+    style API fill:#009688,color:#fff
 ```
 
 ### Services Docker
@@ -376,6 +448,8 @@ graph LR
 | **mlflow** | `salahgo/mlflow:v4` | 5000 | Tracking des expériences |
 | **zenml-server** | `zenmldocker/zenml-server:latest` | 8080 | Orchestration pipelines |
 | **zenml-db** | `mysql:8.0` | 3306 | Base de données ZenML |
+| **torchserve** | `custom (+ ultralytics)` | 8081, 8082 | Serveur d'inférence YOLO |
+| **api-gateway** | `custom (FastAPI)` | 8000 | API REST pour prédictions |
 
 ### Configuration du bucket S3
 
@@ -645,6 +719,237 @@ runs/train/optuna_garbage_trial4_e5_img320_b16/
 2. **Staging** : Déployer en environnement de staging pour validation
 3. **Production** : Après validation, promouvoir en production
 4. **Monitoring** : Mettre en place le suivi des performances en production
+
+---
+
+## 🚀 Déploiement (Serving)
+
+Cette section décrit l'infrastructure de déploiement du modèle YOLOv8 pour l'inférence en production avec une API stable et la gestion des versions.
+
+### Architecture de Serving
+
+```mermaid
+flowchart LR
+    subgraph Client["👤 Client"]
+        REQ["POST /predict"]
+        IMG["📷 Image"]
+    end
+
+    subgraph Gateway["🌐 API Gateway (FastAPI :8000)"]
+        PREDICT["/predict\n(JSON response)"]
+        PREDICT_IMG["/predict/image\n(Annotated image)"]
+        HEALTH["/health"]
+        VERSION["/version"]
+    end
+
+    subgraph Backend["⚙️ TorchServe"]
+        TS["TorchServe\n:8081 (inference)\n:8082 (management)"]
+        MAR["yolo.mar\n(Model Archive)"]
+        HANDLER["yolo_handler.py"]
+    end
+
+    subgraph Versions["📦 Model Store"]
+        V1["v1/yolo.mar"]
+        V2["v2/yolo.mar"]
+    end
+
+    IMG --> REQ --> Gateway
+    PREDICT --> TS
+    PREDICT_IMG --> TS
+    TS --> MAR --> HANDLER
+    V1 --> MAR
+    V2 --> MAR
+
+    style Gateway fill:#009688,color:#fff
+    style TS fill:#EE4C2C,color:#fff
+    style MAR fill:#795548,color:#fff
+```
+
+### Services Docker Compose
+
+| Service | Image | Port | Description |
+|---------|-------|------|-------------|
+| **torchserve** | `custom (pytorch/torchserve + ultralytics)` | 8081, 8082 | Serveur d'inférence YOLO |
+| **api-gateway** | `custom (FastAPI)` | 8000 | API Gateway avec endpoints REST |
+
+### Endpoints de l'API
+
+| Endpoint | Méthode | Description | Réponse |
+|----------|---------|-------------|---------|
+| `/health` | GET | État du service | JSON status |
+| `/predict` | POST | Inférence sur image | JSON détections |
+| `/predict/image` | POST | Inférence + image annotée | Image JPEG avec bboxes |
+| `/version` | GET | Version du modèle déployé | JSON version info |
+| `/docs` | GET | Documentation Swagger | Interface interactive |
+
+### Packaging du modèle (MAR)
+
+Le script `package_model.sh` crée l'archive TorchServe (`.mar`) à partir du meilleur modèle :
+
+```bash
+./scripts/package_model.sh
+```
+
+![Packaging du modèle en archive MAR](screenshots/18.png)
+
+**Commandes exécutées par le script :**
+```bash
+# Copie du meilleur modèle
+cp runs/train/optuna_garbage_trial4_e5_img320_b16/weights/best.pt models/weights/
+
+# Création de l'archive MAR via Docker
+docker run --rm \
+    -v $(pwd)/serving/torchserve:/model-store \
+    -v $(pwd)/models/weights:/weights \
+    pytorch/torchserve:latest-cpu \
+    torch-model-archiver \
+        --model-name yolo \
+        --version 1.0 \
+        --serialized-file /weights/best.pt \
+        --handler /model-store/yolo_handler.py \
+        --export-path /model-store/model-store
+```
+
+### Test du service de Serving
+
+Le script `test_serving.sh` teste tous les endpoints de l'API :
+
+```bash
+./scripts/test_serving.sh
+```
+
+![Test du service de serving](screenshots/19.png)
+
+**Résultats des tests :**
+- ✅ Health check OK
+- ✅ Prédiction JSON fonctionnelle
+- ✅ Image annotée générée
+- ✅ Version du modèle correcte
+
+### Exemples de prédictions
+
+#### Images avant prédiction (originales)
+
+| Cardboard | Plastic | Trash |
+|-----------|---------|-------|
+| ![Cardboard original](samples/cardboard.jpg) | ![Plastic original](samples/plastic.jpg) | ![Trash original](samples/trash.jpg) |
+
+#### Images après prédiction (avec bounding boxes)
+
+| Cardboard | Plastic | Trash |
+|-----------|---------|-------|
+| ![Cardboard predicted](output_predicted/cardboard_predicted.jpg) | ![Plastic predicted](output_predicted/plastic_predicted.jpg) | ![Trash predicted](output_predicted/trash_predicted.jpg) |
+
+### Gestion des versions (v1 → v2 → Rollback)
+
+Le script `deploy_version.sh` permet de gérer plusieurs versions du modèle en production.
+
+#### Commandes disponibles
+
+```bash
+# Lister les versions disponibles
+./scripts/deploy_version.sh list
+
+# Déployer une version spécifique
+./scripts/deploy_version.sh deploy v1
+./scripts/deploy_version.sh deploy v2
+
+# Créer une nouvelle version
+./scripts/deploy_version.sh create v2
+
+# Rollback vers une version précédente
+./scripts/deploy_version.sh rollback v1
+
+# Simulation complète v1 → v2 → rollback
+./scripts/deploy_version.sh simulate
+```
+
+### Simulation de déploiement v1 → v2 → Rollback
+
+#### Étape 1 : État initial avec v1
+
+Vérification que v1 est déployé :
+
+![État initial v1 déployé](screenshots/20.png)
+
+```bash
+curl http://localhost:8000/health
+# {"status": "ok", "model_version": "v1", ...}
+```
+
+#### Étape 2 : Déploiement de v2
+
+```bash
+./scripts/deploy_version.sh deploy v2
+```
+
+![Déploiement de v2](screenshots/21.png)
+
+#### Étape 3 : Vérification v2 en production
+
+```bash
+curl http://localhost:8000/health
+# {"status": "ok", "model_version": "v2", ...}
+```
+
+![Preuve v2 déployé](screenshots/22.png)
+
+#### Étape 4 : Rollback vers v1
+
+En cas de problème avec v2, rollback immédiat :
+
+```bash
+./scripts/deploy_version.sh rollback v1
+```
+
+![Rollback vers v1](screenshots/23.png)
+
+#### Étape 5 : Vérification du rollback
+
+```bash
+curl http://localhost:8000/health
+# {"status": "ok", "model_version": "v1", ...}
+```
+
+![Preuve rollback réussi](screenshots/24.png)
+
+### Flux de déploiement
+
+```mermaid
+stateDiagram-v2
+    [*] --> v1_deployed: Deploy v1
+    v1_deployed --> v2_deployed: Deploy v2
+    v2_deployed --> v1_deployed: Rollback
+    v2_deployed --> v3_deployed: Deploy v3
+    v3_deployed --> v2_deployed: Rollback
+    
+    note right of v1_deployed: Modèle baseline
+    note right of v2_deployed: Nouvelle version
+```
+
+### Résumé des scripts de déploiement
+
+| Script | Description |
+|--------|-------------|
+| `scripts/package_model.sh` | Crée l'archive MAR du modèle |
+| `scripts/deploy_version.sh` | Gère les versions (deploy, rollback, simulate) |
+| `scripts/test_serving.sh` | Teste tous les endpoints de l'API |
+
+### Lancement complet de l'infrastructure
+
+```bash
+# Démarrer tous les services (MLflow, ZenML, TorchServe, API Gateway)
+docker compose up -d
+
+# Vérifier les services
+docker compose ps
+
+# Tester l'API
+curl http://localhost:8000/health
+
+# Faire une prédiction
+curl -X POST http://localhost:8000/predict -F "file=@samples/cardboard.jpg"
+```
 
 ---
 

@@ -1,0 +1,7 @@
+{
+    "version": "v2",
+    "model_source": "optuna_garbage_trial4_e5_img320_b16",
+    "mAP50": 0.9439,
+    "created_at": "2026-01-06T03:26:54+01:00",
+    "description": "Updated model v2 - Same weights for demo, in production would be retrained"
+}
